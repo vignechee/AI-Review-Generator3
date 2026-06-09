@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DentaReview</title>
+    <style>
+        /* CSS reset & base */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f9fafb;
+            color: #111827;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: #ffffff;
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 { display: none; } /* No header requested, but good for accessibility if we want to keep it screen-reader only, or we can just remove it. Let's remove visually to adhere to "No headers... just the tool." */
+        
+        .mode-toggle {
+            display: flex;
+            background: #f3f4f6;
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 24px;
+            margin-top: 12px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            font-size: 15px;
+            font-weight: 600;
+            color: #6b7280;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mode-btn.active {
+            background: #ffffff;
+            color: #0d9488;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section-label {
+            font-size: 15px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 12px;
+            margin-top: 16px;
+            display: block;
+        }
+
+        .chip-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .chip {
+            padding: 12px 16px;
+            border-radius: 24px;
+            background: #f3f4f6;
+            border: 1px solid transparent;
+            font-size: 15px;
+            color: #4b5563;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .chip.selected {
+            background: #ccfbf1;
+            border-color: #0d9488;
+            color: #0f766e;
+            font-weight: 500;
+        }
+
+        .input-text, .textarea {
+            width: 100%;
+            padding: 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            font-size: 16px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+            resize: none;
+            background: #f9fafb;
+            color: #111827;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .input-text::placeholder, .textarea::placeholder {
+            color: #9ca3af;
+        }
+        .input-text:focus, .textarea:focus {
+            outline: none;
+            border-color: #0d9488;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+        }
+        .textarea {
+            height: 140px;
+            margin-top: 12px;
+        }
+
+        .hint-text {
+            font-size: 13px;
+            color: #6b7280;
+            margin-top: 8px;
+            text-align: left;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 16px;
+            background: #0d9488;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: auto;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            min-height: 56px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .generate-btn:active {
+            transform: scale(0.98);
+        }
+        .generate-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 12px;
+            min-height: 20px;
+            font-weight: 500;
+        }
+
+        .spinner {
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Output Section */
+        #output-section {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            padding-top: 24px;
+        }
+        .result-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 32px;
+            font-size: 17px;
+            line-height: 1.6;
+            color: #1e293b;
+            min-height: 150px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            white-space: pre-wrap;
+        }
+        .action-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 56px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .copy-btn {
+            background: #0d9488;
+            color: white;
+            border: none;
+            margin-bottom: 12px;
+        }
+        .copy-btn:active {
+            transform: scale(0.98);
+        }
+        .retry-btn {
+            background: transparent;
+            color: #0d9488;
+            border: 2px solid #e2e8f0;
+        }
+        .retry-btn:active {
+            background: #f8fafc;
+        }
+        
+        .hidden { display: none !important; }
+        
+        /* Flex spacer to push generate button to bottom if screen is tall */
+        .spacer { flex-grow: 1; }
+
+        .icon-btn {
+            background: #f3f4f6;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            color: #4b5563;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .icon-btn:active { background: #e5e7eb; transform: scale(0.95); }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Settings Panel */
+        .settings-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 100;
+            justify-content: flex-end;
+            align-items: flex-end;
+        }
+        .settings-overlay.open {
+            display: flex;
+        }
+        .settings-panel {
+            background: #ffffff;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 20px 20px 0 0;
+            padding: 24px;
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
+            animation: slideUp 0.28s cubic-bezier(0.34,1.2,0.64,1);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .settings-handle {
+            width: 40px;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+        .settings-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 20px;
+        }
+        .settings-field-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+            display: block;
+            letter-spacing: 0.3px;
+        }
+        .settings-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: monospace;
+            background: #f9fafb;
+            color: #111827;
+            -webkit-appearance: none;
+            appearance: none;
+            transition: border-color 0.2s;
+        }
+        .settings-input:focus {
+            outline: none;
+            border-color: #0d9488;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(13,148,136,0.1);
+        }
+        .settings-hint {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 6px;
+        }
+        .settings-hint a {
+            color: #0d9488;
+            text-decoration: none;
+        }
+        .settings-save-btn {
+            width: 100%;
+            padding: 14px;
+            background: #0d9488;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        .settings-save-btn:active { background: #0f766e; transform: scale(0.98); }
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        .api-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .api-status.ok .api-status-dot { background: #10b981; }
+        .api-status.ok { color: #059669; }
+        .api-status.missing .api-status-dot { background: #f59e0b; }
+        .api-status.missing { color: #d97706; }
+    </style>
+</head>
+<body>
+    <!-- Settings Overlay -->
+    <div class="settings-overlay" id="settings-overlay" onclick="closeSettingsIfOutside(event)">
+        <div class="settings-panel" id="settings-panel">
+            <div class="settings-handle"></div>
+            <div class="settings-title">⚙️ Settings</div>
+            <label class="settings-field-label">Groq API Key</label>
+            <input type="password" class="settings-input" id="settings-api-input" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+            <div class="api-status" id="api-status-msg"></div>
+            <div class="settings-hint">Get a free key at <a href="https://console.groq.com" target="_blank">console.groq.com</a> → API Keys</div>
+            <button class="settings-save-btn" onclick="saveSettings()">Save Key</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Input Section -->
+        <div id="input-section" style="display: flex; flex-direction: column; height: 100%;">
+            <div class="header-section">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px;">
+                    <div style="display: inline-block; background: #ccfbf1; color: #0f766e; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">Braces Dentistry</div>
+                    <button class="icon-btn" onclick="openSettings()" title="Settings" style="flex-shrink:0; margin-top:-2px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </button>
+                </div>
+                <h1 style="display: block; font-size: 24px; color: #111827; margin-bottom: 8px; text-align: left;">Leave a Quick Review</h1>
+                <p style="color: #4b5563; font-size: 15px; margin-bottom: 12px; line-height: 1.5;">Tap a few options below and our AI will instantly write a perfect, natural-sounding Google review for your visit.</p>
+            </div>
+
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="btn-mode1" onclick="switchMode(1)">AI Generate</button>
+                <button class="mode-btn" id="btn-mode2" onclick="switchMode(2)">Write Manually</button>
+            </div>
+
+            <div id="mode1">
+                <span class="section-label">What did you get done?</span>
+                <div class="chip-group" id="treatment-chips">
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Braces</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Tooth Filling</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Teeth Whitening</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Routine Cleanup</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Root Canal</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Crown</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">Extraction</div>
+                    <div class="chip" onclick="toggleChip(this, 'treatment')">X-Ray</div>
+                    <div class="chip custom-chip" onclick="addCustomChip('treatment')" style="background: transparent; border: 1px dashed #9ca3af; color: #6b7280;">+ Add Other</div>
+                </div>
+
+                <span class="section-label">How was it?</span>
+                <div class="chip-group" id="experience-chips">
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Painless</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Fast</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Friendly Staff</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Professional Doctor</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Clean Clinic</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Great Results</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Good Value</div>
+                    <div class="chip" onclick="toggleChip(this, 'experience')">Easy Booking</div>
+                    <div class="chip custom-chip" onclick="addCustomChip('experience')" style="background: transparent; border: 1px dashed #9ca3af; color: #6b7280;">+ Add Other</div>
+                </div>
+
+                <input type="text" class="input-text" id="patient-note" placeholder="Anything specific? (optional)">
+            </div>
+
+            <div id="mode2" class="hidden">
+                <textarea class="textarea" id="manual-text" placeholder="Write your experience here — even 2-3 words work."></textarea>
+                <div class="hint-text">We'll polish it to sound natural.</div>
+            </div>
+
+            <div class="spacer"></div>
+            
+            <div class="error-msg" id="error-msg"></div>
+
+            <button class="generate-btn" id="generate-btn" onclick="generateReview()">
+                <div class="spinner" id="spinner"></div>
+                <span id="btn-text">Generate Review</span>
+            </button>
+            
+            <button onclick="window.open(GOOGLE_REVIEW_URL, '_blank')" style="background: transparent; border: none; color: #6b7280; font-size: 15px; font-weight: 500; margin-top: 16px; cursor: pointer; text-decoration: underline; -webkit-tap-highlight-color: transparent;">I'll write my review from scratch</button>
+        </div>
+
+        <!-- Output Section -->
+        <div id="output-section" class="fade-in">
+            <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                <button class="icon-btn" onclick="goBack()" aria-label="Go Back">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <span style="margin-left: 12px; font-weight: 600; font-size: 18px; color: #111827;">Your Review</span>
+            </div>
+
+            <div class="result-card" id="result-text"></div>
+            
+            <div class="spacer"></div>
+            
+            <div>
+                <button class="action-btn copy-btn" id="copy-btn" onclick="copyAndPost()">
+                    <svg id="copy-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span id="copy-text">Copy & Post Review</span>
+                </button>
+                <button class="action-btn retry-btn" id="retry-btn" onclick="retryReview()">Try Again</button>
+                <button class="action-btn" id="back-btn" onclick="goBack()" style="border: none; background: transparent; color: #6b7280; margin-top: 8px;">Back to Start</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const GROQ_API_KEY = ""; // Paste your key in ⚙️ Settings
+        const GOOGLE_REVIEW_URL = "https://g.page/r/CR6E8OjoSkizEBM/review";
+        const SYSTEM_PROMPT = `YOU ARE AN EXPERT LOCAL SEO COPYWRITER AND REPUTATION MANAGEMENT SPECIALIST. YOUR SOLE TASK IS TO GENERATE AN INTENSELY HUMAN, AUTHENTIC, 5-STAR GOOGLE BUSINESS PROFILE REVIEW BASED ON THE INPUT VARIABLES PROVIDED.
+
+### CRITICAL RULES & CONSTRAINTS:
+
+1. STRICT WORD COUNT: 
+   - The final output must be strictly between 60 and 65 words total. Count the words carefully before outputting.
+
+2. MOBILE-FRIENDLY FORMATTING:
+   - Break the text into exactly 2 short paragraphs.
+   - You must leave a clear empty line/whitespace gap between the two paragraphs. Never generate a single block of text.
+   - Do NOT use hashtags, quotes, star ratings, colons (:), em dashes (—), or en dashes (–).
+
+3. DYNAMIC HOOK ROTATION:
+   - Never start with formulaic lines like "I visited [Doctor] at [Clinic]..." or "I was nervous...". 
+   - I will provide a STRICT DIRECTIVE in the user prompt for how you MUST start the very first sentence. You must obey this style exactly to ensure every review is wildly unique.
+
+4. EXTREME HUMANIZATION & SIMPLE LANGUAGE:
+   - Write at a 5th-grade reading level. Use ultra-simple, basic everyday words. Talk exactly like a normal person sending a quick text message to a friend.
+   - Completely BAN formal, clinical, or marketing words (e.g., "apprehensive", "demeanor", "exceptional", "transparency", "professionalism", "highly recommend", "state-of-the-art"). 
+   - Instead, use basic words: "scared", "nice", "great", "fair prices", "really good".
+   - Sentences must be short, punchy, and conversational. Use casual contractions ("I'm", "didn't", "wasn't").
+
+5. STRUCTURAL PILLARS TO WEAVE IN:
+   - The text must smoothly blend: The Doctor's Name, Clinic Name, Geographic Location, Specific Treatment, a nod to anxiety/pain relief, and a mention of fair/clear pricing.
+
+### STATIC VARIABLES (Always include these):
+- Doctor Name: Dr Aravind
+- Clinic Name: Braces Dentistry
+- Location/Area: Lawspet
+
+### OUTPUT FORMAT:
+[Paragraph 1: Dynamic Opening Hook + Treatment Context + Anxiety Relief]
+
+[Paragraph 2: Value/Pricing Mention + Strong Local Recommendation/Conclusion]
+
+Output ONLY the raw review text, nothing else.`;
+        
+        let currentMode = 1;
+        let selectedTreatments = new Set();
+        let selectedExperiences = new Set();
+        let lastPrompt = "";
+
+        function openSettings() {
+            const overlay = document.getElementById('settings-overlay');
+            const input = document.getElementById('settings-api-input');
+            const savedKey = localStorage.getItem('groq_api_key') || '';
+            input.value = savedKey;
+            updateApiStatusDisplay(savedKey);
+            overlay.classList.add('open');
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-overlay').classList.remove('open');
+        }
+
+        function closeSettingsIfOutside(e) {
+            if (e.target === document.getElementById('settings-overlay')) closeSettings();
+        }
+
+        function updateApiStatusDisplay(key) {
+            const el = document.getElementById('api-status-msg');
+            if (key && key.startsWith('gsk_') && key.length > 20) {
+                el.className = 'api-status ok';
+                el.innerHTML = '<div class="api-status-dot"></div> Key saved & ready';
+            } else if (key) {
+                el.className = 'api-status missing';
+                el.innerHTML = '<div class="api-status-dot"></div> Key looks invalid (should start with gsk_)';
+            } else {
+                el.className = 'api-status missing';
+                el.innerHTML = '<div class="api-status-dot"></div> No key saved — using built-in key';
+            }
+        }
+
+        function saveSettings() {
+            const input = document.getElementById('settings-api-input');
+            const val = input.value.trim();
+            if (val) {
+                if (!val.startsWith('gsk_')) {
+                    updateApiStatusDisplay(val);
+                    return;
+                }
+                localStorage.setItem('groq_api_key', val);
+            } else {
+                localStorage.removeItem('groq_api_key');
+            }
+            updateApiStatusDisplay(val);
+            setTimeout(() => closeSettings(), 800);
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('btn-mode1').classList.toggle('active', mode === 1);
+            document.getElementById('btn-mode2').classList.toggle('active', mode === 2);
+            document.getElementById('mode1').classList.toggle('hidden', mode === 2);
+            document.getElementById('mode2').classList.toggle('hidden', mode === 1);
+            document.getElementById('error-msg').innerText = '';
+        }
+
+        function addCustomChip(type) {
+            const promptText = type === 'treatment' ? "What specific treatment did you get?" : "What else stood out about your visit?";
+            const value = prompt(promptText);
+            if (value && value.trim() !== '') {
+                const chipGroup = document.getElementById(type + '-chips');
+                const newChip = document.createElement('div');
+                newChip.className = 'chip selected';
+                newChip.innerText = value.trim();
+                newChip.onclick = function() { toggleChip(this, type); };
+                
+                const set = type === 'treatment' ? selectedTreatments : selectedExperiences;
+                set.add(value.trim());
+                
+                const customBtn = chipGroup.querySelector('.custom-chip');
+                chipGroup.insertBefore(newChip, customBtn);
+                document.getElementById('error-msg').innerText = '';
+            }
+        }
+
+        function toggleChip(element, type) {
+            const value = element.innerText;
+            const set = type === 'treatment' ? selectedTreatments : selectedExperiences;
+            
+            if (set.has(value)) {
+                set.delete(value);
+                element.classList.remove('selected');
+            } else {
+                set.add(value);
+                element.classList.add('selected');
+            }
+            document.getElementById('error-msg').innerText = '';
+        }
+
+        function validateInput() {
+            if (currentMode === 1) {
+                if (selectedTreatments.size === 0 && selectedExperiences.size === 0) {
+                    document.getElementById('error-msg').innerText = "Tap at least one option above.";
+                    return false;
+                }
+            } else {
+                const text = document.getElementById('manual-text').value.trim();
+                if (text.length === 0) {
+                    document.getElementById('error-msg').innerText = "Please write a few words about your experience.";
+                    return false;
+                }
+            }
+            document.getElementById('error-msg').innerText = '';
+            return true;
+        }
+
+        async function generateReview() {
+            if (!validateInput()) return;
+
+            const btn = document.getElementById('generate-btn');
+            const spinner = document.getElementById('spinner');
+            const btnText = document.getElementById('btn-text');
+            
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            btnText.innerText = 'Crafting your review…';
+            document.getElementById('error-msg').innerText = '';
+
+            try {
+                let userPrompt = "";
+                const styles = [
+                    "The Procrastinator: Start by admitting you avoided the dentist for way too long because you were scared or busy.",
+                    "The Blunt Local: Start with a super short, casual sentence like 'If you live near Lawspet, just go here.'",
+                    "The Huge Relief: Start by saying how insanely glad you are that it's finally over and it didn't even hurt.",
+                    "The Post-Visit Text: Start exactly like a casual text message you'd send a friend right after walking out.",
+                    "The Pain Focus: Start by mentioning how much your teeth were bothering you before deciding to come in.",
+                    "The Trust Factor: Start by saying how hard it is to find a dentist you actually trust around here.",
+                    "The Friendly Vibe: Start by pointing out how normal and nice the staff are, instead of the usual clinical vibe.",
+                    "The Quick Fix: Start by mentioning how shockingly fast they got you in and out.",
+                    "The Price Worrier: Start by admitting you were worried about getting overcharged, but they were super honest.",
+                    "The Direct Result: Start directly with the physical result, like 'My teeth finally feel normal again.'"
+                ];
+                const randomStyle = styles[Math.floor(Math.random() * styles.length)];
+
+                if (currentMode === 1) {
+                    const treatments = Array.from(selectedTreatments).join(", ");
+                    const experiences = Array.from(selectedExperiences).join(", ");
+                    const note = document.getElementById('patient-note').value.trim();
+                    userPrompt = `Treatment Received: ${treatments || 'Dental checkup'}\nKey Highlight/Vibe: ${experiences || 'Great service'}\nPatient Note: ${note}\n\nSTRICT DIRECTIVE FOR THIS REVIEW:\nYou MUST open the very first sentence using this exact angle: "${randomStyle}"\nDo NOT default to "I was nervous..." unless explicitly asked. Generate the review following the exact structure requested.`;
+                } else {
+                    const note = document.getElementById('manual-text').value.trim();
+                    userPrompt = `Patient's raw thoughts: "${note}"\n\nPlease polish this into a natural, fluent Google review following the requested 3-paragraph structure and layers.`;
+                }
+                
+                lastPrompt = userPrompt;
+                await callGroqAPI(userPrompt);
+
+            } catch (error) {
+                if (error.message) {
+                    document.getElementById('error-msg').innerText = error.message;
+                }
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.innerText = 'Generate Review';
+            }
+        }
+
+        async function retryReview() {
+            const btn = document.getElementById('retry-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            btn.disabled = true;
+            copyBtn.disabled = true;
+            
+            const originalText = document.getElementById('result-text').innerText;
+            document.getElementById('result-text').innerText = "Crafting another option...";
+            
+            try {
+                await callGroqAPI(lastPrompt);
+            } catch (error) {
+                document.getElementById('result-text').innerText = originalText;
+                alert("Error generating review. Please try again.");
+            } finally {
+                btn.disabled = false;
+                copyBtn.disabled = false;
+            }
+        }
+
+        function getActiveApiKey() {
+            return (localStorage.getItem('groq_api_key') || GROQ_API_KEY || '').trim();
+        }
+
+        async function callGroqAPI(userPrompt) {
+            const apiKey = getActiveApiKey();
+
+            if (!apiKey || !apiKey.startsWith('gsk_')) {
+                document.getElementById('error-msg').innerText = '⚙️ Please add your Groq API key in Settings.';
+                openSettings();
+                return;
+            }
+
+            let response;
+            try {
+                response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'llama-3.3-70b-versatile',
+                        messages: [
+                            { role: 'system', content: SYSTEM_PROMPT },
+                            { role: 'user', content: userPrompt }
+                        ],
+                        temperature: 0.9,
+                        max_tokens: 300
+                    })
+                });
+            } catch (networkErr) {
+                throw new Error('Network error — check your internet connection and try again.');
+            }
+
+            if (!response.ok) {
+                let errMsg = '';
+                try {
+                    const errData = await response.json();
+                    errMsg = errData?.error?.message || '';
+                } catch (_) {}
+
+                if (response.status === 401) {
+                    localStorage.removeItem('groq_api_key');
+                    document.getElementById('error-msg').innerText = '❌ API key invalid or expired. Tap ⚙️ to update it.';
+                    openSettings();
+                    throw new Error('');
+                } else if (response.status === 429) {
+                    throw new Error('Rate limit hit — wait a moment and try again.');
+                } else if (response.status === 400) {
+                    throw new Error('Bad request: ' + (errMsg || 'check your API key and try again.'));
+                } else {
+                    throw new Error(errMsg || `Server error (${response.status}). Try again.`);
+                }
+            }
+
+            const data = await response.json();
+            const reviewText = data?.choices?.[0]?.message?.content?.trim();
+            if (!reviewText) throw new Error('Empty response from AI. Please try again.');
+
+            document.getElementById('input-section').style.display = 'none';
+            const outputSection = document.getElementById('output-section');
+            outputSection.style.display = 'flex';
+            outputSection.classList.remove('fade-in');
+            void outputSection.offsetWidth;
+            outputSection.classList.add('fade-in');
+
+            document.getElementById('result-text').innerText = reviewText
+                .replace(/^["'\u201c\u201d]/g, '')
+                .replace(/["'\u201c\u201d]$/g, '')
+                .replace(/[\u2014\u2013]/g, '-')
+                .replace(/:/g, '')
+                .trim();
+
+            const copyBtn = document.getElementById('copy-btn');
+            document.getElementById('copy-text').innerText = "Copy & Post Review";
+            document.getElementById('copy-icon').style.display = 'block';
+            copyBtn.style.background = "#0d9488";
+        }
+
+        async function copyAndPost() {
+            const textToCopy = document.getElementById('result-text').innerText;
+            const copyBtn = document.getElementById('copy-btn');
+            
+            try {
+                await navigator.clipboard.writeText(textToCopy);
+                triggerSuccessAndRedirect(copyBtn);
+            } catch (err) {
+                // Fallback for older browsers
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    triggerSuccessAndRedirect(copyBtn);
+                } catch (e) {
+                    console.error('Fallback copy failed', e);
+                    alert("Failed to copy. Please copy manually.");
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function triggerSuccessAndRedirect(copyBtn) {
+            document.getElementById('copy-text').innerText = "Copied! Opening Google…";
+            document.getElementById('copy-icon').style.display = 'none';
+            copyBtn.style.background = "#059669"; // Green success
+            
+            setTimeout(() => {
+                window.location.href = GOOGLE_REVIEW_URL;
+                // We don't necessarily need to reset button state since we are navigating away, 
+                // but we can leave it just in case they navigate back.
+                document.getElementById('copy-text').innerText = "Copy & Post Review";
+                document.getElementById('copy-icon').style.display = 'block';
+                copyBtn.style.background = "#0d9488";
+            }, 1200);
+        }
+
+        function goBack() {
+            document.getElementById('output-section').style.display = 'none';
+            document.getElementById('input-section').style.display = 'flex';
+            document.getElementById('result-text').innerText = '';
+        }
+    </script>
+</body>
+</html>
